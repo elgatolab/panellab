@@ -1,0 +1,342 @@
+
+<h2 class="sr-only">Panel de control de flujo de trabajo con evidencias — diseñadora gráfica y redes sociales</h2>
+
+<style>
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.btn-sm{font-size:12px;padding:4px 10px;border-radius:var(--radius);border:0.5px solid var(--border-strong);background:transparent;color:var(--text-primary);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.btn-sm:hover{background:var(--surface-1)}
+.check-box{width:20px;height:20px;border:1.5px solid var(--border-strong);border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.check-box.done{background:var(--fill-success);border-color:var(--fill-success)}
+.check-box.done::after{content:'✓';font-size:12px;color:white;font-weight:500}
+.task-row{padding:10px 0;border-bottom:0.5px solid var(--border)}
+.task-row:last-child{border:none}
+.task-top{display:flex;align-items:center;gap:10px}
+.task-label{flex:1;font-size:13px;color:var(--text-primary)}
+.task-label.done-label{color:var(--text-muted);text-decoration:line-through}
+.brand-tag{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:500;white-space:nowrap}
+.progress-bar{height:5px;background:var(--surface-0);border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:3px;transition:width .3s}
+.kpi{background:var(--surface-1);border-radius:var(--radius);padding:10px 14px;text-align:center}
+.kpi-num{font-size:22px;font-weight:500;margin:0}
+.kpi-label{font-size:11px;color:var(--text-muted);margin:0}
+.tab{padding:6px 14px;border-radius:var(--radius);font-size:12px;cursor:pointer;border:none;background:transparent;color:var(--text-secondary)}
+.tab.active{background:var(--surface-2);color:var(--text-primary);font-weight:500;border:0.5px solid var(--border)}
+select,input[type=text]{font-size:12px;padding:5px 8px;border-radius:var(--radius);border:0.5px solid var(--border-strong);background:var(--surface-1);color:var(--text-primary);font-family:var(--font-sans)}
+.ev-input{width:100%;font-size:11px;padding:5px 8px;border-radius:var(--radius);border:0.5px solid var(--border);background:var(--surface-0);color:var(--text-primary);font-family:var(--font-sans);margin-top:6px;box-sizing:border-box}
+.ev-input:focus{outline:none;border-color:var(--border-accent)}
+.ev-input.has-link{border-color:var(--border-success);background:var(--bg-success)}
+.ev-saved{font-size:10px;color:var(--text-success);margin-top:3px;display:none}
+.nota-input{width:100%;font-size:12px;padding:6px 10px;border-radius:var(--radius);border:0.5px solid var(--border-strong);background:var(--surface-1);color:var(--text-primary);resize:none;font-family:var(--font-sans);box-sizing:border-box}
+.hora-badge{font-size:10px;color:var(--text-muted);background:var(--surface-1);padding:2px 6px;border-radius:var(--radius);white-space:nowrap;border:0.5px solid var(--border)}
+.seccion-titulo{font-size:13px;font-weight:500;color:var(--text-primary);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.link-badge{font-size:10px;padding:2px 7px;border-radius:10px;background:var(--bg-success);color:var(--text-success)}
+.sin-link{font-size:10px;padding:2px 7px;border-radius:10px;background:var(--bg-warning);color:var(--text-warning)}
+</style>
+
+<div style="padding:1rem 0">
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+  <div>
+    <div style="font-size:18px;font-weight:500;color:var(--text-primary)">Control diario — Diseñadora</div>
+    <div style="font-size:12px;color:var(--text-muted)" id="fecha-hoy"></div>
+  </div>
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <select id="semana-sel" onchange="cambiarDia()">
+      <option value="0">Hoy</option>
+      <option value="1">Ayer</option>
+      <option value="-1">Mañana</option>
+    </select>
+    <button class="btn-sm" onclick="exportarReporte()"><i class="ti ti-download" aria-hidden="true"></i> Exportar reporte</button>
+    <button class="btn-sm" onclick="resetTodo()"><i class="ti ti-refresh" aria-hidden="true"></i> Reiniciar</button>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem">
+  <div class="kpi"><p class="kpi-num" id="kpi-total" style="color:var(--text-accent)">0</p><p class="kpi-label">Total tareas</p></div>
+  <div class="kpi"><p class="kpi-num" id="kpi-done" style="color:var(--text-success)">0</p><p class="kpi-label">Completadas</p></div>
+  <div class="kpi"><p class="kpi-num" id="kpi-links" style="color:var(--text-pro)">0</p><p class="kpi-label">Con evidencia</p></div>
+  <div class="kpi"><p class="kpi-num" id="kpi-pct" style="color:var(--text-primary)">0%</p><p class="kpi-label">Progreso</p></div>
+</div>
+
+<div style="margin-bottom:12px">
+  <div class="progress-bar" style="height:8px"><div class="progress-fill" id="barra-global" style="width:0%;background:var(--fill-success)"></div></div>
+</div>
+
+<div style="display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap">
+  <button class="tab active" onclick="filtrar('all',this)">Todas</button>
+  <button class="tab" onclick="filtrar('MindKids',this)">MindKids</button>
+  <button class="tab" onclick="filtrar('Ingenios',this)">Ingenios</button>
+  <button class="tab" onclick="filtrar('pendiente',this)">Pendientes</button>
+  <button class="tab" onclick="filtrar('sin-evidencia',this)">Sin evidencia</button>
+</div>
+
+<div id="tareas-container"></div>
+
+<div class="card">
+  <div class="seccion-titulo">Nota del día para la diseñadora</div>
+  <textarea class="nota-input" id="nota-dia" rows="3" placeholder="Ej: Priorizar el video de MindKids para las 9am. El post de Ingenios debe usar los colores nuevos de la marca..."></textarea>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+    <span style="font-size:11px;color:var(--text-muted)">Se guarda automáticamente</span>
+    <button class="btn-sm" onclick="copiarNota()"><i class="ti ti-copy" aria-hidden="true"></i> Copiar para WhatsApp</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="seccion-titulo">Resumen semanal</div>
+  <div id="resumen-semana" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px"></div>
+</div>
+
+<div class="card" id="reporte-panel" style="display:none">
+  <div class="seccion-titulo">Reporte del día <button class="btn-sm" onclick="copiarReporte()"><i class="ti ti-copy" aria-hidden="true"></i> Copiar</button></div>
+  <pre id="reporte-texto" style="font-size:11px;color:var(--text-secondary);white-space:pre-wrap;line-height:1.6"></pre>
+</div>
+
+</div>
+
+<script>
+const DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+const TAREAS_BASE=[
+  {id:'mk1',marca:'MindKids',tipo:'Video',tarea:'Grabar / editar video principal del día',hora:'8:00 AM',pideLink:false},
+  {id:'mk2',marca:'MindKids',tipo:'YouTube',tarea:'Subir video completo a YouTube',hora:'9:00 AM',pideLink:true,linkLabel:'Link YouTube'},
+  {id:'mk3',marca:'MindKids',tipo:'TikTok',tarea:'Subir video a TikTok (formato vertical)',hora:'9:30 AM',pideLink:true,linkLabel:'Link TikTok'},
+  {id:'mk4',marca:'MindKids',tipo:'Instagram',tarea:'Subir Reel a Instagram con hashtags',hora:'10:00 AM',pideLink:true,linkLabel:'Link Reel IG'},
+  {id:'mk5',marca:'MindKids',tipo:'Facebook',tarea:'Subir video a Facebook con descripción',hora:'10:30 AM',pideLink:true,linkLabel:'Link Facebook'},
+  {id:'mk6',marca:'MindKids',tipo:'YouTube',tarea:'Subir Short a YouTube',hora:'11:00 AM',pideLink:true,linkLabel:'Link Short YouTube'},
+  {id:'mk7',marca:'MindKids',tipo:'Instagram',tarea:'Publicar Post estático en Instagram',hora:'11:30 AM',pideLink:true,linkLabel:'Link Post IG'},
+  {id:'mk8',marca:'MindKids',tipo:'Instagram',tarea:'Publicar Historia en Instagram',hora:'12:00 PM',pideLink:true,linkLabel:'Captura historia IG'},
+  {id:'mk9',marca:'MindKids',tipo:'YouTube',tarea:'Publicar Post en comunidad YouTube',hora:'12:30 PM',pideLink:true,linkLabel:'Link post comunidad YT'},
+  {id:'in1',marca:'Ingenios',tipo:'Instagram',tarea:'Diseñar y publicar pieza principal Instagram',hora:'2:00 PM',pideLink:true,linkLabel:'Link post Ingenios IG'},
+  {id:'in2',marca:'Ingenios',tipo:'Instagram',tarea:'Publicar Historia en Instagram',hora:'2:30 PM',pideLink:true,linkLabel:'Captura historia Ingenios'},
+  {id:'in3',marca:'Ingenios',tipo:'Instagram',tarea:'Publicar Reel / video corto',hora:'3:00 PM',pideLink:true,linkLabel:'Link Reel Ingenios'},
+  {id:'in4',marca:'Ingenios',tipo:'Facebook',tarea:'Compartir contenido en Facebook',hora:'3:30 PM',pideLink:true,linkLabel:'Link Facebook Ingenios'},
+  {id:'ci1',marca:'MindKids',tipo:'Revisión',tarea:'Preparar contenido del día siguiente',hora:'4:30 PM',pideLink:false},
+  {id:'ci2',marca:'Ingenios',tipo:'Revisión',tarea:'Enviar capturas/links de todo lo publicado hoy a Gabriel',hora:'5:00 PM',pideLink:false},
+];
+
+const TIPO_COLOR={
+  'Video':'background:#FEE2E2;color:#991B1B',
+  'YouTube':'background:#FEE2E2;color:#991B1B',
+  'TikTok':'background:var(--bg-pro);color:var(--text-pro)',
+  'Instagram':'background:var(--bg-pro);color:var(--text-pro)',
+  'Facebook':'background:var(--bg-accent);color:var(--text-accent)',
+  'Revisión':'background:var(--bg-success);color:var(--text-success)',
+  'Planificación':'background:var(--bg-warning);color:var(--text-warning)',
+};
+
+let estado={};
+let links={};
+let filtroActual='all';
+let offsetDia=0;
+
+function getKey(offset){
+  const d=new Date();
+  d.setDate(d.getDate()+parseInt(offset!=null?offset:offsetDia));
+  return d.toISOString().split('T')[0];
+}
+
+function cargarEstado(){
+  const key=getKey();
+  const s=localStorage.getItem('flujo_'+key);
+  estado=s?JSON.parse(s):{};
+  const l=localStorage.getItem('links_'+key);
+  links=l?JSON.parse(l):{};
+}
+
+function guardarEstado(){
+  const key=getKey();
+  localStorage.setItem('flujo_'+key,JSON.stringify(estado));
+  localStorage.setItem('links_'+key,JSON.stringify(links));
+}
+
+function toggleTarea(id){
+  estado[id]=!estado[id];
+  guardarEstado();
+  renderTareas();
+  renderKPIs();
+  renderSemana();
+}
+
+function guardarLink(id,val){
+  links[id]=val.trim();
+  guardarEstado();
+  renderKPIs();
+  const input=document.getElementById('ev_'+id);
+  const saved=document.getElementById('ev_saved_'+id);
+  if(input){input.className='ev-input'+(val.trim()?' has-link':'');}
+  if(saved&&val.trim()){saved.style.display='block';setTimeout(()=>{if(saved)saved.style.display='none';},2000);}
+}
+
+function renderFecha(){
+  const d=new Date();
+  d.setDate(d.getDate()+parseInt(offsetDia));
+  document.getElementById('fecha-hoy').textContent=DIAS[d.getDay()]+', '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear();
+}
+
+function renderTareas(){
+  const cont=document.getElementById('tareas-container');
+  let lista=TAREAS_BASE;
+  if(filtroActual==='MindKids') lista=lista.filter(t=>t.marca==='MindKids');
+  else if(filtroActual==='Ingenios') lista=lista.filter(t=>t.marca==='Ingenios');
+  else if(filtroActual==='pendiente') lista=lista.filter(t=>!estado[t.id]);
+  else if(filtroActual==='sin-evidencia') lista=lista.filter(t=>t.pideLink&&!links[t.id]);
+
+  if(!lista.length){cont.innerHTML='<div style="text-align:center;padding:2rem;color:var(--text-muted);font-size:13px">No hay tareas en este filtro 🎉</div>';return;}
+
+  let grupos={};
+  lista.forEach(t=>{if(!grupos[t.marca])grupos[t.marca]=[];grupos[t.marca].push(t);});
+
+  const marcaLabel={'MindKids':'MindKids — Fundación','Ingenios':'Ingenios Networking','Revisión':'Cierre del día'};
+
+  cont.innerHTML=Object.entries(grupos).map(([marca,tareas])=>{
+    const done=tareas.filter(t=>estado[t.id]).length;
+    const conLink=tareas.filter(t=>t.pideLink&&links[t.id]).length;
+    const necesitanLink=tareas.filter(t=>t.pideLink).length;
+    return `<div class="card">
+      <div class="seccion-titulo">
+        <span>${marca==='MindKids'?'🧠 MindKids — Fundación':marca==='Ingenios'?'🌐 Ingenios Networking':'✅ Cierre del día'}</span>
+        <span style="font-size:11px;color:var(--text-muted)">${done}/${tareas.length} hechas · ${conLink}/${necesitanLink} evidencias</span>
+      </div>
+      ${tareas.map(t=>`
+        <div class="task-row">
+          <div class="task-top">
+            <div class="check-box ${estado[t.id]?'done':''}" onclick="toggleTarea('${t.id}')" role="checkbox" aria-checked="${!!estado[t.id]}" aria-label="${t.tarea}"></div>
+            <div class="task-label ${estado[t.id]?'done-label':''}">
+              <span class="hora-badge">${t.hora}</span>
+              <span style="margin-left:6px">${t.tarea}</span>
+            </div>
+            <span class="brand-tag" style="${TIPO_COLOR[t.tipo]||''}">${t.tipo}</span>
+            ${t.pideLink?(links[t.id]?'<span class="link-badge">✓ link</span>':'<span class="sin-link">sin link</span>'):''}
+          </div>
+          ${t.pideLink?`
+            <input type="text" class="ev-input${links[t.id]?' has-link':''}" id="ev_${t.id}"
+              placeholder="${t.linkLabel||'Pega el link o URL aquí...'}"
+              value="${links[t.id]||''}"
+              onchange="guardarLink('${t.id}',this.value)"
+              onblur="guardarLink('${t.id}',this.value)"
+              aria-label="Evidencia: ${t.tarea}">
+            <div class="ev-saved" id="ev_saved_${t.id}">✓ guardado</div>
+          `:''}
+        </div>
+      `).join('')}
+      <div class="progress-bar"><div class="progress-fill" style="width:${Math.round(done/tareas.length*100)}%;background:var(--fill-success)"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderKPIs(){
+  const total=TAREAS_BASE.length;
+  const done=TAREAS_BASE.filter(t=>estado[t.id]).length;
+  const conLinks=TAREAS_BASE.filter(t=>t.pideLink&&links[t.id]).length;
+  const pct=Math.round(done/total*100);
+  document.getElementById('kpi-total').textContent=total;
+  document.getElementById('kpi-done').textContent=done;
+  document.getElementById('kpi-links').textContent=conLinks;
+  document.getElementById('kpi-pct').textContent=pct+'%';
+  document.getElementById('barra-global').style.width=pct+'%';
+}
+
+function renderSemana(){
+  const cont=document.getElementById('resumen-semana');
+  const hoy=new Date();
+  let html='';
+  for(let i=-3;i<=3;i++){
+    const d=new Date(hoy);
+    d.setDate(d.getDate()+i);
+    const key=d.toISOString().split('T')[0];
+    const s=localStorage.getItem('flujo_'+key);
+    const est=s?JSON.parse(s):{};
+    const done=TAREAS_BASE.filter(t=>est[t.id]).length;
+    const pct=Math.round(done/TAREAS_BASE.length*100);
+    const isHoy=i===0;
+    html+=`<div style="text-align:center;padding:8px 4px;border-radius:var(--radius);background:${isHoy?'var(--bg-accent)':'var(--surface-1)'};border:0.5px solid ${isHoy?'var(--border-accent)':'var(--border)'}">
+      <div style="font-size:10px;color:${isHoy?'var(--text-accent)':'var(--text-muted)'}">${DIAS[d.getDay()]}</div>
+      <div style="font-size:15px;font-weight:500;color:${isHoy?'var(--text-accent)':'var(--text-primary)'}">${pct}%</div>
+      <div style="font-size:10px;color:var(--text-muted)">${done}/${TAREAS_BASE.length}</div>
+    </div>`;
+  }
+  cont.innerHTML=html;
+}
+
+function filtrar(tipo,btn){
+  filtroActual=tipo;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderTareas();
+}
+
+function cambiarDia(){
+  offsetDia=parseInt(document.getElementById('semana-sel').value);
+  cargarEstado();
+  renderFecha();
+  renderTareas();
+  renderKPIs();
+}
+
+function resetTodo(){
+  if(!confirm('¿Reiniciar todas las tareas y evidencias del día?'))return;
+  estado={};links={};
+  guardarEstado();
+  renderTareas();renderKPIs();renderSemana();
+}
+
+function copiarNota(){
+  const nota=document.getElementById('nota-dia').value;
+  if(!nota){alert('Escribe una nota primero');return;}
+  navigator.clipboard.writeText(nota).then(()=>{
+    const btn=event.target.closest('button');
+    const orig=btn.innerHTML;
+    btn.textContent='¡Copiado!';
+    setTimeout(()=>{btn.innerHTML=orig;},1800);
+  });
+}
+
+function exportarReporte(){
+  const panel=document.getElementById('reporte-panel');
+  const pre=document.getElementById('reporte-texto');
+  const d=new Date();
+  d.setDate(d.getDate()+parseInt(offsetDia));
+  const fecha=DIAS[d.getDay()]+' '+d.getDate()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+  const done=TAREAS_BASE.filter(t=>estado[t.id]).length;
+  const total=TAREAS_BASE.length;
+  let txt=`📊 REPORTE DIARIO — DISEÑADORA\n📅 ${fecha}\n✅ ${done}/${total} tareas completadas (${Math.round(done/total*100)}%)\n\n`;
+  const grupos={};
+  TAREAS_BASE.forEach(t=>{if(!grupos[t.marca])grupos[t.marca]=[];grupos[t.marca].push(t);});
+  Object.entries(grupos).forEach(([marca,tareas])=>{
+    txt+=`\n🔹 ${marca.toUpperCase()}\n`;
+    tareas.forEach(t=>{
+      const check=estado[t.id]?'✅':'❌';
+      txt+=`${check} [${t.hora}] ${t.tarea}\n`;
+      if(t.pideLink&&links[t.id]) txt+=`   🔗 ${links[t.id]}\n`;
+      else if(t.pideLink) txt+=`   ⚠️ Sin evidencia\n`;
+    });
+  });
+  const nota=document.getElementById('nota-dia').value;
+  if(nota) txt+=`\n📝 NOTAS:\n${nota}`;
+  pre.textContent=txt;
+  panel.style.display='block';
+  panel.scrollIntoView({behavior:'smooth'});
+}
+
+function copiarReporte(){
+  const txt=document.getElementById('reporte-texto').textContent;
+  navigator.clipboard.writeText(txt).then(()=>{
+    const btn=event.target.closest('button');
+    const orig=btn.innerHTML;
+    btn.textContent='¡Copiado!';
+    setTimeout(()=>{btn.innerHTML=orig;},1800);
+  });
+}
+
+document.getElementById('nota-dia').addEventListener('input',function(){
+  localStorage.setItem('nota_'+getKey(),this.value);
+});
+
+window.onload=function(){
+  cargarEstado();
+  const nota=localStorage.getItem('nota_'+getKey());
+  if(nota)document.getElementById('nota-dia').value=nota;
+  renderFecha();renderTareas();renderKPIs();renderSemana();
+};
+</script>
